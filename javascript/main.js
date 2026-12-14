@@ -1,444 +1,397 @@
-const burger = document.querySelector(".burger");
-const navLinks = document.querySelector(".nav-links");
-const links = document.querySelectorAll(".nav-links li");
+(() => {
+  "use strict";
 
-// Theme switcher: default or titanfall
-const THEME_STORAGE_KEY = "portfolio-theme";
-const SPLINE_PARALLAX_X = 12;
-const SPLINE_PARALLAX_Y = 10;
-const titanfallThemeLink = document.createElement("link");
-titanfallThemeLink.rel = "stylesheet";
-titanfallThemeLink.href = "css/theme-titanfall.css";
-titanfallThemeLink.id = "theme-titanfall";
-titanfallThemeLink.disabled = true;
-document.head.appendChild(titanfallThemeLink);
+  const $ = (sel, ctx = document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
 
-function resetSplineTransform() {
-  const splineEl = document.getElementById("spline-konami-bg");
-  if (splineEl) {
-    splineEl.style.transform = "translate3d(0, 0, 0) scale(1.02)";
-  }
-}
+  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-document.addEventListener("mousemove", function (e) {
-  const splineEl = document.getElementById("spline-konami-bg");
-  if (!splineEl || !document.body.classList.contains("spline-bg-active")) {
-    return;
-  }
-
-  const x = e.clientX / window.innerWidth - 0.5;
-  const y = e.clientY / window.innerHeight - 0.5;
-  const offsetX = -x * SPLINE_PARALLAX_X;
-  const offsetY = -y * SPLINE_PARALLAX_Y;
-
-  splineEl.style.transform =
-    "translate3d(" + offsetX.toFixed(2) + "px, " + offsetY.toFixed(2) + "px, 0) scale(1.04)";
-});
-
-document.addEventListener("mouseleave", function () {
-  resetSplineTransform();
-});
-
-function applyTheme(themeName) {
-  const useTitanfall = themeName === "titanfall";
-  titanfallThemeLink.disabled = !useTitanfall;
-  document.body.setAttribute("data-theme", useTitanfall ? "titanfall" : "default");
-  localStorage.setItem(THEME_STORAGE_KEY, useTitanfall ? "titanfall" : "default");
-  const splineEl = document.getElementById("spline-konami-bg");
-
-  // Keep special effects aligned with active theme.
-  if (useTitanfall && window.matrixBackground) {
-    window.matrixBackground.stop();
-  }
-  if (!useTitanfall && window.fireBackground) {
-    window.fireBackground.stop();
-  }
-  if (useTitanfall && splineEl) {
-    document.body.classList.remove("spline-bg-active");
-    splineEl.classList.remove("active");
-    splineEl.style.display = "none";
-    resetSplineTransform();
-  }
-
-  const themeBtn = document.getElementById("theme-switcher-btn");
-  if (themeBtn) {
-    themeBtn.innerHTML = useTitanfall
-      ? '<i class="fa-solid fa-moon"></i>'
-      : '<i class="fa-solid fa-sun"></i>';
-    themeBtn.setAttribute(
-      "aria-label",
-      useTitanfall ? "Active theme: Titanfall" : "Active theme: Original"
-    );
-  }
-}
-
-function initThemeSwitcher() {
-  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "default";
-  applyTheme(savedTheme);
-
-  const themeBtn = document.createElement("button");
-  themeBtn.id = "theme-switcher-btn";
-  themeBtn.type = "button";
-  themeBtn.className = "btn";
-  themeBtn.style.position = "fixed";
-  themeBtn.style.right = "20px";
-  themeBtn.style.bottom = "20px";
-  themeBtn.style.zIndex = "9998";
-  themeBtn.style.padding = "8px 12px";
-  themeBtn.style.fontSize = "0.8rem";
-  themeBtn.style.opacity = "0.9";
-  themeBtn.style.cursor = "pointer";
-  themeBtn.style.display = "inline-flex";
-  themeBtn.style.alignItems = "center";
-  themeBtn.style.justifyContent = "center";
-  themeBtn.style.width = "46px";
-  themeBtn.style.height = "46px";
-  themeBtn.style.padding = "0";
-
-  themeBtn.addEventListener("click", () => {
-    const currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || "default";
-    const nextTheme = currentTheme === "titanfall" ? "default" : "titanfall";
-    applyTheme(nextTheme);
-  });
-
-  document.body.appendChild(themeBtn);
-  applyTheme(savedTheme);
-}
-
-initThemeSwitcher();
-
-burger.addEventListener("click", () => {
-  navLinks.classList.toggle("nav-active");
-
-  burger.classList.toggle("toggle");
-});
-
-links.forEach((link) => {
-  link.addEventListener("click", () => {
-    if (navLinks.classList.contains("nav-active")) {
-      navLinks.classList.remove("nav-active");
-      burger.classList.remove("toggle");
-    }
-  });
-});
-
-const sectionsToAnimate = document.querySelectorAll(
-  ".about, .skills, .experience, .projects, .contact"
-);
-
-const observerOptions = {
-  root: null,
-  rootMargin: "0px",
-  threshold: 0.1,
-};
-
-const observerCallback = (entries, observer) => {
-  entries.forEach((entry) => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add("is-visible");
-
-      observer.unobserve(entry.target);
-    }
-  });
-};
-
-const observer = new IntersectionObserver(observerCallback, observerOptions);
-
-sectionsToAnimate.forEach((section) => {
-  observer.observe(section);
-});
-
-const experienceItems = document.querySelectorAll(".experience-item");
-
-const timelineObserver = new IntersectionObserver(
-  (entries, timelineObs) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
-        timelineObs.unobserve(entry.target);
-      }
+  /* ------------------------------------------------------------------
+     Smooth scrolling (Lenis, with native fallback)
+     ------------------------------------------------------------------ */
+  let lenis = null;
+  if (window.Lenis && !prefersReduced) {
+    lenis = new window.Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
     });
-  },
-  {
-    root: null,
-    threshold: 0.18,
-  }
-);
-
-experienceItems.forEach((item) => {
-  timelineObserver.observe(item);
-});
-
-var allowedKeys = {
-  37: "left",
-  38: "up",
-  39: "right",
-  40: "down",
-  65: "a",
-  66: "b",
-};
-
-var konamiCode = [
-  "up",
-  "up",
-  "down",
-  "down",
-  "left",
-  "right",
-  "left",
-  "right",
-  "b",
-  "a",
-];
-
-var konamiCodePosition = 0;
-
-// === DEBUG VISUALIZER ===
-(function () {
-  const panel = document.createElement("div");
-  panel.id = "konami-debug";
-  panel.style.cssText = `
-    position: fixed; bottom: 20px; right: 20px; z-index: 9999;
-    background: rgba(3,7,30,0.92); border: 1px solid #00ffff;
-    box-shadow: 0 0 12px rgba(0,255,255,0.4); padding: 12px 16px;
-    font-family: 'Share Tech Mono', monospace; font-size: 0.8rem;
-    color: #e0e0e0; min-width: 260px; display: none;
-  `;
-
-  const title = document.createElement("div");
-  title.style.cssText = "color:#00ffff; text-transform:uppercase; letter-spacing:2px; margin-bottom:8px; font-size:0.75rem;";
-  title.textContent = "⌨ Konami Debug";
-  panel.appendChild(title);
-
-  const stepsRow = document.createElement("div");
-  stepsRow.id = "konami-steps";
-  stepsRow.style.cssText = "display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;";
-  panel.appendChild(stepsRow);
-
-  const keyInfo = document.createElement("div");
-  keyInfo.id = "konami-keyinfo";
-  keyInfo.style.cssText = "font-size:0.75rem; color:#aaa; border-top:1px solid rgba(0,255,255,0.2); padding-top:6px; margin-top:4px;";
-  panel.appendChild(keyInfo);
-
-  const symbols = { up:"↑", down:"↓", left:"←", right:"→", a:"A", b:"B" };
-
-  function renderSteps(pos, flash) {
-    stepsRow.innerHTML = "";
-    konamiCode.forEach(function (step, i) {
-      const s = document.createElement("span");
-      s.textContent = symbols[step] || step;
-      s.style.cssText = `
-        display:inline-block; width:26px; height:26px; line-height:26px;
-        text-align:center; border:1px solid;
-        transition: background 0.2s, color 0.2s;
-      `;
-      if (flash === "success") {
-        s.style.borderColor = "#00ff88";
-        s.style.color = "#00ff88";
-        s.style.background = "rgba(0,255,136,0.15)";
-      } else if (flash === "fail" && i === pos) {
-        s.style.borderColor = "#ff0055";
-        s.style.color = "#ff0055";
-        s.style.background = "rgba(255,0,85,0.15)";
-      } else if (i < pos) {
-        s.style.borderColor = "#00ffff";
-        s.style.color = "#00ffff";
-        s.style.background = "rgba(0,255,255,0.1)";
-      } else if (i === pos) {
-        s.style.borderColor = "#ff00ff";
-        s.style.color = "#ff00ff";
-        s.style.background = "rgba(255,0,255,0.08)";
-      } else {
-        s.style.borderColor = "#333";
-        s.style.color = "#555";
-        s.style.background = "transparent";
-      }
-      stepsRow.appendChild(s);
-    });
+    const raf = (time) => {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    };
+    requestAnimationFrame(raf);
   }
 
-  document.body.appendChild(panel);
-
-  window.__konamiDebugRender = function (pos, receivedKey, expectedKey, state) {
-    panel.style.display = "block";
-    renderSteps(pos, state);
-    if (state === "success") {
-      keyInfo.style.color = "#00ff88";
-      keyInfo.textContent = "✔ Séquence complète !";
-      setTimeout(function () {
-        panel.style.display = "none";
-        keyInfo.style.color = "#aaa";
-      }, 2000);
-    } else if (state === "fail") {
-      keyInfo.style.color = "#ff0055";
-      keyInfo.textContent = "✘ reçu: [" + (receivedKey || "?") + "]  attendu: [" + expectedKey + "]  → reset";
-    } else {
-      keyInfo.style.color = "#aaa";
-      keyInfo.textContent = "reçu: [" + receivedKey + "]  attendu: [" + expectedKey + "]  (" + pos + "/" + konamiCode.length + ")";
-    }
+  const scrollToTarget = (el) => {
+    if (lenis) lenis.scrollTo(el, { offset: -90 });
+    else el.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "start" });
   };
-})();
 
-// add keydown event listener
-document.addEventListener("keydown", function (e) {
-  var key = allowedKeys[e.keyCode];
-  var requiredKey = konamiCode[konamiCodePosition];
+  /* ------------------------------------------------------------------
+     Navigation
+     ------------------------------------------------------------------ */
+  const header = $("header");
+  const burger = $(".burger");
+  const navLinks = $(".nav-links");
 
-  if (key == requiredKey) {
-    konamiCodePosition++;
+  const closeMenu = () => {
+    navLinks.classList.remove("nav-active");
+    burger.classList.remove("toggle");
+  };
 
-    if (konamiCodePosition == konamiCode.length) {
-      window.__konamiDebugRender(konamiCodePosition, key, requiredKey, "success");
-      activateCheats();
-      konamiCodePosition = 0;
-    } else {
-      window.__konamiDebugRender(konamiCodePosition, key, konamiCode[konamiCodePosition], "ok");
+  burger.addEventListener("click", () => {
+    navLinks.classList.toggle("nav-active");
+    burger.classList.toggle("toggle");
+  });
+
+  $$('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener("click", (e) => {
+      const id = anchor.getAttribute("href");
+      if (id.length < 2) {
+        e.preventDefault();
+        return;
+      }
+      const target = document.querySelector(id);
+      if (!target) return;
+      e.preventDefault();
+      closeMenu();
+      scrollToTarget(target);
+    });
+  });
+
+  // Sliding pill behind the active link
+  const indicator = document.createElement("li");
+  indicator.className = "nav-indicator";
+  indicator.setAttribute("aria-hidden", "true");
+  navLinks.prepend(indicator);
+
+  const navAnchors = $$(".nav-links a");
+
+  const moveIndicator = (link) => {
+    if (!link) {
+      indicator.style.opacity = "0";
+      return;
     }
-  } else {
-    if (key) {
-      window.__konamiDebugRender(konamiCodePosition, key, requiredKey, "fail");
+    indicator.style.opacity = "1";
+    indicator.style.width = link.offsetWidth + "px";
+    indicator.style.transform = "translateX(" + link.offsetLeft + "px)";
+  };
+
+  const sectionObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id === "softSkills" ? "skills" : entry.target.id;
+        const link = navAnchors.find((a) => a.getAttribute("href") === "#" + id);
+        navAnchors.forEach((a) => a.classList.toggle("active", a === link));
+        moveIndicator(link);
+      });
+    },
+    { rootMargin: "-45% 0px -50% 0px" }
+  );
+  $$("main section[id]").forEach((s) => sectionObserver.observe(s));
+  window.addEventListener("resize", () => moveIndicator($(".nav-links a.active")));
+
+  /* ------------------------------------------------------------------
+     Scroll-linked: progress bar, compact header, timeline fill
+     ------------------------------------------------------------------ */
+  const progress = document.createElement("div");
+  progress.className = "scroll-progress";
+  document.body.prepend(progress);
+
+  const timeline = $(".experience-timeline");
+  let ticking = false;
+
+  const onScroll = () => {
+    const y = window.scrollY;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.transform = "scaleX(" + (max > 0 ? y / max : 0) + ")";
+    header.classList.toggle("scrolled", y > 40);
+
+    if (timeline) {
+      const r = timeline.getBoundingClientRect();
+      const p = (window.innerHeight * 0.6 - r.top) / r.height;
+      timeline.style.setProperty("--progress", Math.max(0, Math.min(1, p)).toFixed(4));
     }
-    konamiCodePosition = 0;
+    ticking = false;
+  };
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(onScroll);
+      }
+    },
+    { passive: true }
+  );
+  onScroll();
+
+  /* ------------------------------------------------------------------
+     Hero: word-by-word entrance
+     ------------------------------------------------------------------ */
+  const heroTitle = $(".about-text h1");
+  if (heroTitle) {
+    const words = heroTitle.textContent.trim().split(/\s+/);
+    heroTitle.setAttribute("aria-label", words.join(" "));
+    heroTitle.textContent = "";
+    words.forEach((word, i) => {
+      const span = document.createElement("span");
+      span.className = "word";
+      span.setAttribute("aria-hidden", "true");
+      span.style.setProperty("--w", i);
+      span.textContent = word;
+      heroTitle.append(span, i < words.length - 1 ? " " : "");
+    });
   }
-});
 
-function activateCheats() {
-  var image = document.getElementById("maganache");
-
-  image.src = "images/maganache/wildRobot.png";
-
-  var audio = new Audio("audio/pling.mp3");
-  audio.play();
-
-  image.style.transition = "transform 0.5s ease";
-  image.style.transform = "scale(1.1)";
-  setTimeout(() => (image.style.transform = "scale(1)"), 500);
-
-  var currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || "default";
-  if (currentTheme === "titanfall") {
-    if (window.matrixBackground) {
-      window.matrixBackground.stop();
-    }
-    if (window.fireBackground) {
-      window.fireBackground.toggle();
-    }
-  } else if (currentTheme === "default") {
-    if (window.fireBackground) {
-      window.fireBackground.stop();
-    }
+  // Cursor glow on the hero background
+  const hero = $(".about");
+  if (hero && finePointer) {
+    hero.addEventListener("pointermove", (e) => {
+      const r = hero.getBoundingClientRect();
+      hero.style.setProperty("--hx", e.clientX - r.left + "px");
+      hero.style.setProperty("--hy", e.clientY - r.top + "px");
+    });
   }
 
-  // Spline 3D viewer toggle on default theme
-  if (currentTheme === "default") {
-    var splineEl = document.getElementById("spline-konami-bg");
-    if (splineEl) {
-      var isVisible = splineEl.classList.contains("active");
-      if (isVisible) {
-        document.body.classList.remove("spline-bg-active");
-        splineEl.classList.remove("active");
-        splineEl.style.display = "none";
-        resetSplineTransform();
-      } else {
-        splineEl.style.display = "block";
-        document.body.classList.add("spline-bg-active");
-        requestAnimationFrame(function () {
-          splineEl.classList.add("active");
+  // Subtle 3D tilt on the profile card
+  const profileCard = $(".about-image");
+  if (profileCard && finePointer && !prefersReduced) {
+    profileCard.addEventListener("pointermove", (e) => {
+      const r = profileCard.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      profileCard.style.transform =
+        "perspective(1100px) rotateX(" + (-y * 5).toFixed(2) + "deg) rotateY(" + (x * 5).toFixed(2) + "deg)";
+    });
+    profileCard.addEventListener("pointerleave", () => {
+      profileCard.style.transform = "";
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Project images: wrap for clipped zoom
+     ------------------------------------------------------------------ */
+  $$(".project > img").forEach((img) => {
+    const media = document.createElement("div");
+    media.className = "project-media";
+    img.before(media);
+    media.appendChild(img);
+  });
+
+  /* ------------------------------------------------------------------
+     Reveal on scroll
+     ------------------------------------------------------------------ */
+  const staggerSelector = ".skill-item, .project, .ref-block";
+  const revealTargets = $$(
+    "section h2, .skills > .skills-category-title, .softSkills > .skills-category-title, " +
+      ".timeline-controls, .filter-container, .skill-item, .project, .ref-block, .contact-form, footer"
+  );
+
+  revealTargets.forEach((el) => {
+    const siblings = Array.from(el.parentElement.children).filter((c) => c.matches(staggerSelector));
+    const index = siblings.indexOf(el);
+    el.style.setProperty("--i", index > -1 ? Math.min(index, 8) : 0);
+    el.classList.add("reveal");
+  });
+
+  const revealObserver = new IntersectionObserver(
+    (entries, obs) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        obs.unobserve(el);
+        el.classList.add("in");
+        const delay = (parseFloat(el.style.getPropertyValue("--i")) || 0) * 70;
+        // Drop the reveal classes once done so hover transitions are snappy again
+        setTimeout(() => el.classList.remove("reveal", "in"), 1100 + delay);
+      });
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+  );
+  revealTargets.forEach((el) => revealObserver.observe(el));
+
+  // Skill bars fill when they come into view
+  const barObserver = new IntersectionObserver(
+    (entries, obs) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const bar = entry.target;
+        setTimeout(() => {
+          bar.style.width = (parseInt(bar.dataset.progress, 10) || 0) + "%";
+        }, 250);
+        obs.unobserve(bar);
+      });
+    },
+    { threshold: 0.5 }
+  );
+  $$(".progress-bar").forEach((bar) => barObserver.observe(bar));
+
+  // Timeline entries
+  const experienceItems = $$(".experience-item");
+  const timelineObserver = new IntersectionObserver(
+    (entries, obs) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        obs.unobserve(entry.target);
+      });
+    },
+    { threshold: 0.18 }
+  );
+  experienceItems.forEach((item) => timelineObserver.observe(item));
+
+  /* ------------------------------------------------------------------
+     Cursor spotlight on cards and buttons
+     ------------------------------------------------------------------ */
+  if (finePointer) {
+    $$(".skill-item, .project, .experience-content, .ref-block, .contact-form, .btn").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", e.clientX - r.left + "px");
+        el.style.setProperty("--my", e.clientY - r.top + "px");
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Filters (animated with the View Transitions API when available)
+     ------------------------------------------------------------------ */
+  const withTransition = (update) => {
+    if (document.startViewTransition && !prefersReduced) document.startViewTransition(update);
+    else update();
+  };
+
+  const projects = $$(".project");
+  projects.forEach((p, i) => (p.style.viewTransitionName = "project-" + i));
+  experienceItems.forEach((item, i) => (item.style.viewTransitionName = "exp-" + i));
+
+  const filterBtns = $$(".filter-btn");
+  filterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.classList.contains("active")) return;
+      const filter = btn.dataset.filter;
+      withTransition(() => {
+        filterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        projects.forEach((project) => {
+          const show = filter === "all" || project.dataset.category.split(" ").includes(filter);
+          project.classList.toggle("hidden", !show);
+          if (show) project.classList.remove("reveal", "in");
         });
-      }
-    }
+      });
+    });
+  });
+
+  const timelineFilterBtns = $$(".timeline-filter-btn");
+  timelineFilterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.classList.contains("active")) return;
+      const filter = btn.dataset.timelineFilter;
+      withTransition(() => {
+        timelineFilterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        experienceItems.forEach((item) => {
+          const show = filter === "all" || item.dataset.track.split(" ").includes(filter);
+          item.classList.toggle("hidden", !show);
+          if (show) item.classList.add("is-visible");
+        });
+      });
+      requestAnimationFrame(onScroll);
+    });
+  });
+
+  /* ------------------------------------------------------------------
+     Toast
+     ------------------------------------------------------------------ */
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
+  document.body.appendChild(toast);
+  let toastTimer;
+
+  const showToast = (message, isError) => {
+    toast.innerHTML = "";
+    const icon = document.createElement("i");
+    icon.className = isError ? "fa-solid fa-circle-exclamation" : "fa-solid fa-circle-check";
+    toast.append(icon, document.createTextNode(message));
+    toast.classList.toggle("error", !!isError);
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+  };
+
+  /* ------------------------------------------------------------------
+     Contact form
+     ------------------------------------------------------------------ */
+  const form = $(".contact-form");
+  if (form) {
+    const submitBtn = form.querySelector('button[type="submit"]');
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      fetch(form.action, {
+        method: form.method,
+        body: new FormData(form),
+        headers: { Accept: "application/json" },
+      })
+        .then((response) => {
+          if (response.ok) {
+            showToast("Message envoyé avec succès !");
+            form.reset();
+          } else {
+            showToast("Erreur lors de l'envoi du message.", true);
+          }
+        })
+        .catch(() => showToast("Erreur lors de l'envoi du message.", true))
+        .finally(() => {
+          submitBtn.disabled = false;
+        });
+    });
   }
-}
-const form = document.querySelector("form");
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  fetch(form.action, {
-    method: form.method,
-    body: new FormData(form),
-    headers: { Accept: "application/json" },
-  }).then((response) => {
-    if (response.ok) {
-      alert("Message envoyé avec succès !");
-      form.reset();
+
+  /* ------------------------------------------------------------------
+     Konami code easter egg
+     ------------------------------------------------------------------ */
+  const keyMap = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", a: "a", b: "b", A: "a", B: "b" };
+  const konamiCode = ["up", "up", "down", "down", "left", "right", "left", "right", "b", "a"];
+  let konamiPosition = 0;
+
+  document.addEventListener("keydown", (e) => {
+    const key = keyMap[e.key];
+    if (key === konamiCode[konamiPosition]) {
+      konamiPosition++;
+      if (konamiPosition === konamiCode.length) {
+        konamiPosition = 0;
+        activateCheats();
+      }
     } else {
-      alert("Erreur lors de l'envoi du message.");
+      konamiPosition = key === konamiCode[0] ? 1 : 0;
     }
   });
-});
-//Telechargement CV
-document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-  anchor.addEventListener("click", function (e) {
-    e.preventDefault();
-    document.querySelector(this.getAttribute("href")).scrollIntoView({
-      behavior: "smooth",
-    });
-  });
-});
 
-window.addEventListener("load", () => {
-  const bars = document.querySelectorAll(".progress-bar");
-  bars.forEach((bar) => {
-    let width = 0;
-    const target = parseInt(bar.getAttribute("data-progress"));
-    const interval = setInterval(() => {
-      if (width >= target) {
-        clearInterval(interval);
-        // bar.innerHTML = target + "%";
-      } else {
-        width++;
-        bar.style.width = width + "%";
-        // bar.innerHTML = width + "%";
-      }
-    }, 10);
-  });
-});
+  const avatarDefault = "images/maganache/arcane.png";
+  const avatarAlt = "images/maganache/wildRobot.png";
 
-// Système de filtrage des projets
-const filterBtns = document.querySelectorAll(".filter-btn");
-const projects = document.querySelectorAll(".project");
+  function activateCheats() {
+    const image = $("#maganache");
+    if (!image) return;
+    const next = image.getAttribute("src") === avatarAlt ? avatarDefault : avatarAlt;
 
-filterBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    // Retirer la classe active de tous les boutons
-    filterBtns.forEach((b) => b.classList.remove("active"));
-    // Ajouter la classe active au bouton cliqué
-    btn.classList.add("active");
+    const audio = new Audio("audio/pling.mp3");
+    audio.play().catch(() => {});
 
-    const filterValue = btn.getAttribute("data-filter");
+    image.classList.add("swapping");
+    setTimeout(() => {
+      image.src = next;
+      const done = () => image.classList.remove("swapping");
+      if (image.complete) requestAnimationFrame(done);
+      else image.addEventListener("load", done, { once: true });
+    }, 450);
 
-    projects.forEach((project) => {
-      if (filterValue === "all") {
-        project.classList.remove("hidden");
-      } else {
-        const categories = project.getAttribute("data-category").split(" ");
-        if (categories.includes(filterValue)) {
-          project.classList.remove("hidden");
-        } else {
-          project.classList.add("hidden");
-        }
-      }
-    });
-  });
-});
-
-const timelineFilterBtns = document.querySelectorAll(".timeline-filter-btn");
-
-timelineFilterBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    timelineFilterBtns.forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-
-    const filter = btn.getAttribute("data-timeline-filter");
-
-    experienceItems.forEach((item) => {
-      const trackValues = item.getAttribute("data-track").split(" ");
-      const shouldShow = filter === "all" || trackValues.includes(filter);
-
-      if (shouldShow) {
-        item.classList.remove("hidden");
-        requestAnimationFrame(() => item.classList.add("is-visible"));
-      } else {
-        item.classList.add("hidden");
-      }
-    });
-  });
-});
+    showToast("Konami code activé");
+  }
+})();
