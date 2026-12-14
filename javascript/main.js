@@ -173,6 +173,15 @@
     });
   }
 
+  // Scrum cycle: freeze the travelling dot when motion is reduced
+  if (prefersReduced) {
+    $$(".scrum-cycle animateMotion").forEach((anim) => anim.remove());
+    $$(".cycle-dot").forEach((dot) => {
+      dot.setAttribute("cx", "160");
+      dot.setAttribute("cy", "40");
+    });
+  }
+
   /* ------------------------------------------------------------------
      Project images: wrap for clipped zoom
      ------------------------------------------------------------------ */
@@ -186,9 +195,10 @@
   /* ------------------------------------------------------------------
      Reveal on scroll
      ------------------------------------------------------------------ */
-  const staggerSelector = ".skill-item, .project, .ref-block";
+  const staggerSelector = ".skill-item, .project, .ref-block, .pm-card, .pm-step";
   const revealTargets = $$(
     "section h2, .skills > .skills-category-title, .softSkills > .skills-category-title, " +
+      ".section-intro, .pm-card, .pm-step, .pm-practices, " +
       ".timeline-controls, .filter-container, .skill-item, .project, .ref-block, .contact-form, footer"
   );
 
@@ -249,7 +259,7 @@
      Cursor spotlight on cards and buttons
      ------------------------------------------------------------------ */
   if (finePointer) {
-    $$(".skill-item, .project, .experience-content, .ref-block, .contact-form, .btn").forEach((el) => {
+    $$(".skill-item, .project, .experience-content, .ref-block, .pm-card, .contact-form, .btn").forEach((el) => {
       el.addEventListener("pointermove", (e) => {
         const r = el.getBoundingClientRect();
         el.style.setProperty("--mx", e.clientX - r.left + "px");
@@ -373,7 +383,7 @@
     }
   });
 
-  const avatarDefault = "images/maganache/arcane.png";
+  const avatarDefault = "images/maganache/mathys-leoni.jpg";
   const avatarAlt = "images/maganache/wildRobot.png";
 
   function activateCheats() {

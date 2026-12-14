@@ -267,6 +267,7 @@ section h2::before {
 .experience-content,
 .project,
 .ref-block,
+.pm-card,
 .contact-form {
   position: relative;
   background: var(--card);
@@ -283,6 +284,7 @@ section h2::before {
 .experience-content::after,
 .project::after,
 .ref-block::after,
+.pm-card::after,
 .contact-form::after {
   content: "";
   position: absolute;
@@ -302,6 +304,7 @@ section h2::before {
 .experience-content:hover::after,
 .project:hover::after,
 .ref-block:hover::after,
+.pm-card:hover::after,
 .contact-form:hover::after {
   opacity: 1;
 }
@@ -514,6 +517,7 @@ section h2::before {
   width: 100%;
   aspect-ratio: 1 / 1;
   object-fit: cover;
+  object-position: 50% 30%;
   border-radius: 18px;
   background: linear-gradient(135deg, #eef1ff, #f6efe9);
   transition:
@@ -717,6 +721,341 @@ section h2::before {
   font-weight: 450;
   line-height: 1.5;
   color: var(--muted);
+}
+
+/* ==========================================================================
+   Project management
+   ========================================================================== */
+.section-intro {
+  max-width: 62ch;
+  margin: -20px 0 44px;
+  font-size: 1.075rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.pm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.pm-scrum,
+.pm-practices {
+  grid-column: 1 / -1;
+}
+
+.pm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 32px;
+}
+
+.pm-kicker {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+}
+
+.pm-card-head h3 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.pm-card-head p {
+  max-width: 60ch;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+/* Scrum cycle */
+.scrum-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 56px;
+  align-items: center;
+}
+
+.scrum-cycle {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.scrum-cycle svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cycle-track {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 6;
+}
+
+.cycle-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 754;
+  stroke-dashoffset: 754;
+  transform: rotate(-90deg);
+  transform-origin: 160px 160px;
+  opacity: 0.85;
+  animation: cycleFill 10s linear infinite;
+}
+
+.cycle-dot {
+  fill: var(--accent);
+  filter: drop-shadow(0 0 6px rgba(59, 91, 253, 0.6));
+}
+
+.cycle-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.cycle-center strong {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.cycle-center span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--subtle);
+}
+
+.cycle-step {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+  transform: translate(-50%, -50%);
+  animation: stepActive 10s infinite;
+  animation-delay: var(--d);
+}
+
+.scrum-details {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.scrum-col h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  border-bottom: 1px solid var(--line);
+}
+
+.scrum-col h4 i {
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.scrum-col ul {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.scrum-col li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.scrum-col li::before {
+  content: "";
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  transform: translateY(-2px);
+}
+
+/* Steppers */
+.pm-steps {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+}
+
+.pm-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+  margin: 0 -12px;
+  padding: 12px;
+  border-radius: 14px;
+  transition: background 0.3s ease;
+}
+
+.pm-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 56px;
+  bottom: -12px;
+  left: 33px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.pm-step:hover {
+  background: var(--bg);
+}
+
+.pm-step-num {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 12px;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+}
+
+.pm-step:hover .pm-step-num {
+  color: #fff;
+  background: var(--accent);
+}
+
+.pm-step h4 {
+  margin-top: 1px;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pm-step p {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Practices */
+.pm-practices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  padding: 24px 32px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.pm-practices .skills-category-title {
+  margin: 0;
+}
+
+.pm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@keyframes cycleFill {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes stepActive {
+  0%,
+  14% {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 8px 18px -8px rgba(59, 91, 253, 0.7);
+  }
+  22%,
+  100% {
+    color: var(--muted);
+    background: var(--card);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+@media (max-width: 960px) {
+  .pm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .scrum-layout {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+
+@media (max-width: 600px) {
+  .pm-card {
+    padding: 24px;
+  }
+
+  .scrum-details {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .pm-practices {
+    padding: 22px 24px;
+  }
 }
 
 /* ==========================================================================
